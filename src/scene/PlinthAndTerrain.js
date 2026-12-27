@@ -51,11 +51,11 @@ export function createPlinthAndTerrain(textures) {
   };
   const table = new THREE.Mesh(new THREE.CircleGeometry(17, 48), tableMat);
   table.rotation.x = -Math.PI / 2;
-  table.position.y = -0.58;
+  table.position.y = -0.99;
   table.receiveShadow = true;
   group.add(table);
 
-  // --- 2. Double-Bevelled Dark Walnut Plinth + Engraved Brushed Brass Plaque ---
+  // --- 2. Double-Bevelled Dark Walnut Plinth (HOLLOW INTERIOR so deep pond basin & Koi are 100% unobstructed!) ---
   const walnutMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#70452d'),
     map: textures.walnut.map,
@@ -75,43 +75,41 @@ export function createPlinthAndTerrain(textures) {
   const outerW = BASE_HALF_X * 2 + 0.92;
   const outerD = BASE_HALF_Z * 2 + 0.92;
 
-  const lowerSlab = new THREE.Mesh(new THREE.BoxGeometry(outerW, 0.24, outerD), walnutMat);
-  lowerSlab.position.y = -0.44;
+  // Solid base slab sits cleanly BELOW the deepest pond basin (top face at y = -0.78 < pond floor -0.76!)
+  const lowerSlab = new THREE.Mesh(new THREE.BoxGeometry(outerW, 0.22, outerD), walnutMat);
+  lowerSlab.position.y = -0.89;
   lowerSlab.castShadow = true;
   lowerSlab.receiveShadow = true;
   group.add(lowerSlab);
 
-  const grooveSlab = new THREE.Mesh(new THREE.BoxGeometry(outerW - 0.22, 0.12, outerD - 0.22), walnutDarkMat);
-  grooveSlab.position.y = -0.28;
-  grooveSlab.receiveShadow = true;
-  group.add(grooveSlab);
-
+  // Mid recessed shadow groove (hollow perimeter box frame!)
   const upperW = BASE_HALF_X * 2 + 0.48;
   const upperD = BASE_HALF_Z * 2 + 0.48;
-  const upperSlab = new THREE.Mesh(new THREE.BoxGeometry(upperW, 0.34, upperD), walnutMat);
-  upperSlab.position.y = -0.1;
-  upperSlab.castShadow = true;
-  upperSlab.receiveShadow = true;
-  group.add(upperSlab);
 
-  const rimThickness = 0.22;
-  const rimHeight = 0.18;
-  const rimY = 0.14;
-  const rimNorth = new THREE.Mesh(new THREE.BoxGeometry(upperW, rimHeight, rimThickness), walnutMat);
-  rimNorth.position.set(0, rimY, -upperD / 2 + rimThickness / 2);
-  rimNorth.castShadow = true;
-  rimNorth.receiveShadow = true;
+  function addHollowFrame(w, d, h, wallThick, yCenter, mat) {
+    const north = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallThick), mat);
+    north.position.set(0, yCenter, -d / 2 + wallThick / 2);
+    north.castShadow = true;
+    north.receiveShadow = true;
 
-  const rimSouth = rimNorth.clone();
-  rimSouth.position.z = upperD / 2 - rimThickness / 2;
+    const south = north.clone();
+    south.position.z = d / 2 - wallThick / 2;
 
-  const rimWest = new THREE.Mesh(new THREE.BoxGeometry(rimThickness, rimHeight, upperD - rimThickness * 2), walnutMat);
-  rimWest.position.set(-upperW / 2 + rimThickness / 2, rimY, 0);
-  rimWest.castShadow = true;
-  rimWest.receiveShadow = true;
+    const west = new THREE.Mesh(new THREE.BoxGeometry(wallThick, h, d - wallThick * 2), mat);
+    west.position.set(-w / 2 + wallThick / 2, yCenter, 0);
+    west.castShadow = true;
+    west.receiveShadow = true;
 
-  const rimEast = rimWest.clone();
-  rimEast.position.x = upperW / 2 - rimThickness / 2;
+    const east = west.clone();
+    east.position.x = w / 2 - wallThick / 2;
+
+    group.add(north, south, west, east);
+  }
+
+  // Stepped bevelled hollow walnut skirt walls framing the diorama soil & deep pond cleanly!
+  addHollowFrame(outerW - 0.18, outerD - 0.18, 0.18, 0.42, -0.69, walnutDarkMat);
+  addHollowFrame(upperW, upperD, 0.72, 0.34, -0.24, walnutMat);
+  addHollowFrame(upperW, upperD, 0.18, 0.22, 0.14, walnutMat);
 
   const plaqueMat = new THREE.MeshStandardMaterial({
     map: textures.brassPlaque,
@@ -119,10 +117,10 @@ export function createPlinthAndTerrain(textures) {
     metalness: 0.88,
   });
   const plaqueMesh = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.30, 0.025), plaqueMat);
-  plaqueMesh.position.set(0, -0.09, upperD / 2 + 0.01);
+  plaqueMesh.position.set(0, -0.22, upperD / 2 + 0.01);
   plaqueMesh.receiveShadow = true;
 
-  group.add(rimNorth, rimSouth, rimWest, rimEast, plaqueMesh);
+  group.add(plaqueMesh);
 
   // --- 3. Sculpted Organic Forest-Floor Terrain with Deep Soil Granularity & Contact AO ---
   const heroBoulders = [

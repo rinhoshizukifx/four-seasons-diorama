@@ -156,16 +156,17 @@ export function createPond(textures) {
         vec3 N = normalize(vec3(waveGrad * 0.32 * liquid, 1.0, (n2 - 0.5) * 0.32 * liquid));
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
 
-        // Rich mirrored reflection of the glowing Hero Tree canopy (pops dramatically over deep water!)
+        // Organic shimmering reflections of Hero Tree & Cabin (smooth liquid noise instead of rigid stripes!)
+        float refRipple = 0.62 + 0.38 * noise(vWorldPos.xz * vec2(4.2, 8.8) + vec2(uTime * 0.45, -uTime * 0.65) + n1 * 2.2);
         float treeRefDist = length((vWorldPos.xz - vec2(1.12, 1.15)) * vec2(0.72, 1.02));
-        float treeRefStreak = 0.52 + 0.48 * sin(vWorldPos.z * 18.0 + n1 * 5.8 + uTime * 3.2);
-        float treeReflectMask = exp(-treeRefDist * treeRefDist * 1.05) * treeRefStreak;
-        vec3 treeRef = uReflectColor * treeReflectMask * (0.56 - uDayNight * 0.16);
+        float treeReflectMask = exp(-treeRefDist * treeRefDist * 1.1) * refRipple;
+        vec3 treeRef = uReflectColor * treeReflectMask * (0.48 - uDayNight * 0.14);
 
         // Warm golden shimmer from the Cabin windows & garden path lantern
+        float cabinRipple = 0.60 + 0.40 * noise(vWorldPos.xz * vec2(5.5, 6.2) + vec2(-uTime * 0.55, uTime * 0.4) + n2 * 2.0);
         float cabinRefDist = length((vWorldPos.xz - vec2(-0.82, 1.25)) * vec2(0.92, 1.18));
-        float cabinRefMask = exp(-cabinRefDist * cabinRefDist * 1.45) * (0.55 + 0.45 * sin(vWorldPos.x * 18.0 - uTime * 3.4 + n2 * 4.6));
-        vec3 cabinRef = vec3(1.0, 0.62, 0.24) * cabinRefMask * 0.56 * uCabinGlow;
+        float cabinRefMask = exp(-cabinRefDist * cabinRefDist * 1.45) * cabinRipple;
+        vec3 cabinRef = vec3(1.0, 0.62, 0.24) * cabinRefMask * 0.48 * uCabinGlow;
 
         // Dancing overhead sunlight/moonlight diamond glints on moving wavelets!
         float skySparkle = pow(max(0.0, n1 * n2 * (0.65 + 0.55 * n3)), 2.2) * (0.48 + fresnel * 1.15) * liquid;
