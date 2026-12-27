@@ -55,11 +55,11 @@ export function createSeasonalProps(textures) {
   // 1. INTERACTIVE WINTER SNOWMAN WITH WOVEN KNITTED PLAID SCARF!
   // =========================================================================
   const snowmanAnchor = new THREE.Group();
-  // Placed solidly on the high, dry snowy meadow clearing between the cabin & hero tree (far from pond!)
+  // Placed solidly on the high, dry snowy meadow clearing between the cabin & hero tree (sunk firmly into snow!)
   const smX = -0.55;
   const smZ = -0.82;
   const smY = getTerrainHeight(smX, smZ);
-  snowmanAnchor.position.set(smX, smY - 0.02, smZ);
+  snowmanAnchor.position.set(smX, smY - 0.055, smZ);
   snowmanAnchor.rotation.y = 0.22;
   group.add(snowmanAnchor);
 
@@ -399,25 +399,26 @@ export function createSeasonalProps(textures) {
   }
 
   // =========================================================================
-  // 4. WOODCUTTING CHOPPING STUMP WITH EMBEDDED STEEL AXE & WOODCHIPS!
+  // 4. WOODCUTTING CHOPPING STUMP WITH EMBEDDED STEEL AXE & GROUND-HUGGING WOODCHIPS!
   // =========================================================================
   const stumpGroup = new THREE.Group();
   const stX = -1.62;
   const stZ = -1.48;
-  stumpGroup.position.set(stX, getTerrainHeight(stX, stZ) - 0.02, stZ);
+  const stY = getTerrainHeight(stX, stZ);
+  stumpGroup.position.set(stX, stY, stZ);
   stumpGroup.rotation.y = 0.6;
   group.add(stumpGroup);
 
+  // Tall stump rooted -0.14 deep below ground so zero downhill gap ever shows!
   const stumpMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.20, 0.30, 12),
+    new THREE.CylinderGeometry(0.16, 0.22, 0.44, 12),
     [barkMat, ringMat, barkMat]
   );
-  stumpMesh.position.y = 0.15;
+  stumpMesh.position.y = 0.08;
   stumpGroup.add(stumpMesh);
 
-  // Miniature hand-forged Axe driven right into the stump top!
   const axeGroup = new THREE.Group();
-  axeGroup.position.set(0.02, 0.30, 0.0);
+  axeGroup.position.set(0.02, 0.295, 0.0);
   axeGroup.rotation.z = -0.48;
   axeGroup.rotation.y = 0.3;
   const axeHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.022), steelMat);
@@ -427,15 +428,20 @@ export function createSeasonalProps(textures) {
   axeGroup.add(axeHead, axeHandle);
   stumpGroup.add(axeGroup);
 
-  // Scattered pale woodchips around stump base
+  // Scattered woodchips each individually placed at exact world getTerrainHeight!
   const chipMat = new THREE.MeshStandardMaterial({ color: '#d4b183', roughness: 0.9 });
   for (let c = 0; c < 10; c++) {
     const a = (c / 10) * Math.PI * 2 + 0.3;
-    const rad = 0.22 + (c % 3) * 0.07;
+    const rad = 0.24 + (c % 3) * 0.07;
+    const wx = stX + Math.cos(a) * rad;
+    const wz = stZ + Math.sin(a) * rad;
+    const wy = getTerrainHeight(wx, wz);
     const chip = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.008, 0.022), chipMat);
-    chip.position.set(Math.cos(a) * rad, 0.015, Math.sin(a) * rad);
+    chip.position.set(wx, wy + 0.004, wz);
     chip.rotation.y = a * 2.1;
-    stumpGroup.add(chip);
+    chip.castShadow = true;
+    chip.receiveShadow = true;
+    group.add(chip);
   }
 
   stumpGroup.traverse((c) => {
@@ -446,13 +452,21 @@ export function createSeasonalProps(textures) {
   });
 
   // =========================================================================
-  // 5. FALLEN MOSSY HOLLOW LOG WITH RED-SPOTTED TOADSTOOL MUSHROOMS!
+  // 5. FALLEN MOSSY HOLLOW LOG ALIGNED TO EXACT HILLSIDE SLOPE + TOADSTOOLS!
   // =========================================================================
   const logGroup = new THREE.Group();
   const lgX = 2.65;
   const lgZ = 1.48;
-  logGroup.position.set(lgX, getTerrainHeight(lgX, lgZ) + 0.06, lgZ);
-  logGroup.rotation.set(0.04, -0.58, 0.06);
+  const logYaw = -0.58;
+  // Sample terrain elevation at BOTH ends of the 1.15-long log so it lies naturally flush on the slope!
+  const halfLen = 0.55;
+  const yEndA = getTerrainHeight(lgX - Math.cos(logYaw) * halfLen, lgZ + Math.sin(logYaw) * halfLen);
+  const yEndB = getTerrainHeight(lgX + Math.cos(logYaw) * halfLen, lgZ - Math.sin(logYaw) * halfLen);
+  const logMidY = Math.min(getTerrainHeight(lgX, lgZ), (yEndA + yEndB) * 0.5) + 0.085;
+  const logSlopeZ = Math.atan2(yEndB - yEndA, halfLen * 2);
+
+  logGroup.position.set(lgX, logMidY, lgZ);
+  logGroup.rotation.set(0, logYaw, logSlopeZ);
   group.add(logGroup);
 
   const fallenLog = new THREE.Mesh(
@@ -462,14 +476,12 @@ export function createSeasonalProps(textures) {
   fallenLog.rotation.z = Math.PI / 2;
   logGroup.add(fallenLog);
 
-  // Velvety moss patch hugging the log top
   const mossMat = new THREE.MeshStandardMaterial({ color: '#426b2a', roughness: 0.96 });
   const mossPatch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), mossMat);
   mossPatch.scale.set(2.8, 0.24, 0.72);
   mossPatch.position.set(-0.08, 0.125, 0.0);
   logGroup.add(mossPatch);
 
-  // Whimsical cluster of red-capped spotted woodland toadstools growing on & beside the log!
   const stemMat = new THREE.MeshStandardMaterial({ color: '#f0e6d2', roughness: 0.75 });
   const capRedMat = new THREE.MeshStandardMaterial({ color: '#c42b23', roughness: 0.55 });
   const capWarmMat = new THREE.MeshStandardMaterial({ color: '#d48435', roughness: 0.62 });
@@ -478,41 +490,62 @@ export function createSeasonalProps(textures) {
   const mushroomContainer = new THREE.Group();
   logGroup.add(mushroomContainer);
 
-  const mushSpecs = [
-    { x: -0.22, y: 0.13, z: 0.02, s: 1.05, red: true },
-    { x: -0.14, y: 0.13, z: 0.07, s: 0.72, red: true },
-    { x: -0.28, y: 0.12, z: -0.04, s: 0.58, red: true },
-    { x: 0.24, y: 0.12, z: -0.02, s: 0.82, red: false },
-    { x: 0.30, y: 0.11, z: 0.05, s: 0.55, red: false },
-    { x: -0.45, y: -0.04, z: 0.22, s: 0.95, red: true },
-    { x: -0.36, y: -0.04, z: 0.28, s: 0.65, red: true },
-    { x: 0.42, y: -0.04, z: 0.18, s: 0.80, red: false },
+  // Mushrooms on top of the log itself
+  const logMushSpecs = [
+    { x: -0.22, y: 0.12, z: 0.02, s: 1.05, red: true },
+    { x: -0.14, y: 0.12, z: 0.07, s: 0.72, red: true },
+    { x: -0.28, y: 0.11, z: -0.04, s: 0.58, red: true },
+    { x: 0.24, y: 0.11, z: -0.02, s: 0.82, red: false },
+    { x: 0.30, y: 0.10, z: 0.05, s: 0.55, red: false },
   ];
 
-  for (const ms of mushSpecs) {
+  function buildMushroom(s, isRed) {
     const mg = new THREE.Group();
-    mg.position.set(ms.x, ms.y, ms.z);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.016, 0.085, 7), stemMat);
-    stem.position.y = 0.04;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.016, 0.095, 7), stemMat);
+    stem.position.y = 0.032;
     const cap = new THREE.Mesh(
       new THREE.SphereGeometry(0.042, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
-      ms.red ? capRedMat : capWarmMat
+      isRed ? capRedMat : capWarmMat
     );
-    cap.position.y = 0.075;
+    cap.position.y = 0.072;
     mg.add(stem, cap);
-
-    if (ms.red) {
-      // Tiny cream white toadstool spots on the red cap!
+    if (isRed) {
       for (let sp = 0; sp < 5; sp++) {
         const a = (sp / 5) * Math.PI * 2;
         const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 6, 5), spotMat);
-        dot.position.set(Math.cos(a) * 0.024, 0.098 + (sp % 2) * 0.008, Math.sin(a) * 0.024);
+        dot.position.set(Math.cos(a) * 0.024, 0.095 + (sp % 2) * 0.008, Math.sin(a) * 0.024);
         mg.add(dot);
       }
     }
-    mg.scale.setScalar(ms.s);
+    mg.scale.setScalar(s);
+    return mg;
+  }
+
+  for (const ms of logMushSpecs) {
+    const mg = buildMushroom(ms.s, ms.red);
+    mg.position.set(ms.x, ms.y, ms.z);
     mushroomContainer.add(mg);
   }
+
+  // Ground mushrooms planted individually at exact world getTerrainHeight!
+  const groundMushContainer = new THREE.Group();
+  group.add(groundMushContainer);
+  const groundMushSpots = [
+    { x: 2.38, z: 1.88, s: 0.95, red: true },
+    { x: 2.48, z: 1.96, s: 0.65, red: true },
+    { x: 3.05, z: 1.48, s: 0.80, red: false },
+  ];
+  for (const gm of groundMushSpots) {
+    const mg = buildMushroom(gm.s, gm.red);
+    mg.position.set(gm.x, getTerrainHeight(gm.x, gm.z) - 0.012, gm.z);
+    groundMushContainer.add(mg);
+  }
+  groundMushContainer.traverse((c) => {
+    if (c.isMesh) {
+      c.castShadow = true;
+      c.receiveShadow = true;
+    }
+  });
 
   logGroup.traverse((c) => {
     if (c.isMesh) {
@@ -531,8 +564,9 @@ export function createSeasonalProps(textures) {
   birdGroup.rotation.y = 0.72;
   group.add(birdGroup);
 
-  const bhPost = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.76, 8), barkMat);
-  bhPost.position.y = 0.38;
+  // Birdhouse post extends -0.22 deep underground so it is firmly rooted in the earth!
+  const bhPost = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.034, 0.98, 8), barkMat);
+  bhPost.position.y = 0.27;
   const bhBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.19, 0.16), woodMat);
   bhBox.position.y = 0.84;
   const bhRoofL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.21), barkMat);
@@ -800,6 +834,8 @@ export function createSeasonalProps(textures) {
     const mushScale = Math.max(0.01, 1.0 - snow * 0.88);
     mushroomContainer.scale.setScalar(mushScale);
     mushroomContainer.visible = mushScale > 0.05;
+    groundMushContainer.scale.setScalar(mushScale);
+    groundMushContainer.visible = mushScale > 0.05;
 
     // --- 5. Living Feathered Robin Animation (Periodic Wing Flaps, Breathing, Curious Head Tilts & Tail Flick!) ---
     birdExcitedTimer = Math.max(0, birdExcitedTimer - dt);

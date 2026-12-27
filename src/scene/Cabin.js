@@ -259,19 +259,41 @@ export function createCabin(textures) {
   const floorY = 0.21;
   const wt = 0.075;
 
-  // --- Stone Foundation & Porch Deck ---
-  const foundation = new THREE.Mesh(new THREE.BoxGeometry(cabinW + 0.16, 0.24, cabinD + 0.46), stoneMat);
-  foundation.position.set(0, 0.08, 0.14);
+  // Helper: convert cabin-local (lx, lz) into exact world (wx, wz) so exterior props plant directly onto real terrain!
+  const cosR = Math.cos(CABIN_POS.rotY);
+  const sinR = Math.sin(CABIN_POS.rotY);
+  const localGroundY = (lx, lz) => {
+    const wx = CABIN_POS.x + lx * cosR + lz * sinR;
+    const wz = CABIN_POS.z - lx * sinR + lz * cosR;
+    return getTerrainHeight(wx, wz) - baseY;
+  };
+
+  // --- Stone Foundation (deep skirt extending -0.45 into hillside so NO downhill gap ever opens!) & Porch Deck ---
+  const foundation = new THREE.Mesh(new THREE.BoxGeometry(cabinW + 0.16, 0.66, cabinD + 0.46), stoneMat);
+  foundation.position.set(0, -0.13, 0.14);
   group.add(foundation);
 
   const porchDeck = new THREE.Mesh(new THREE.BoxGeometry(cabinW + 0.1, 0.08, 0.5), timberMat);
   porchDeck.position.set(0, floorY, cabinD / 2 + 0.19);
   group.add(porchDeck);
 
+  // Solid architectural porch stairs: each step has a full solid block/riser reaching deep into the hillside!
+  const stairW = 0.68;
+  const stairX = 0.24;
   for (let i = 0; i < 3; i++) {
-    const step = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.055, 0.14), timberMat);
-    step.position.set(0.24, 0.15 - i * 0.065, cabinD / 2 + 0.46 + i * 0.13);
-    group.add(step);
+    const stepTopY = 0.18 - i * 0.068;
+    const stepZ = cabinD / 2 + 0.46 + i * 0.135;
+    const groundHere = Math.min(localGroundY(stairX - 0.3, stepZ), localGroundY(stairX + 0.3, stepZ));
+    const stepBottomY = Math.min(groundHere - 0.12, stepTopY - 0.14);
+    const blockH = Math.max(0.08, stepTopY - stepBottomY);
+
+    // Solid stone/timber riser block grounded deep into the earth
+    const riser = new THREE.Mesh(new THREE.BoxGeometry(stairW - 0.04, blockH - 0.032, 0.135), stoneMat);
+    riser.position.set(stairX, stepBottomY + (blockH - 0.032) / 2, stepZ);
+    // Wooden overhanging stair tread plank on top
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.038, 0.15), timberMat);
+    tread.position.set(stairX, stepTopY - 0.019, stepZ + 0.008);
+    group.add(riser, tread);
   }
 
   // =========================================================================
@@ -869,10 +891,13 @@ export function createCabin(textures) {
   group.add(flueN, flueS, flueW, flueE, flueHoleBottom, flueInnerBox, chimneySnow);
 
   // =========================================================================
-  // SCULPTED BULGING OAK STAVE BARREL (凹凸桶身＋木紋條板＋三鐵箍＋黃銅水龍頭!)
+  // SCULPTED BULGING OAK STAVE BARREL (Planted directly onto real terrain height!)
   // =========================================================================
+  const barrelLX = -1.02;
+  const barrelLZ = cabinD / 2 + 0.24;
+  const barrelGY = localGroundY(barrelLX, barrelLZ);
   const barrelGroup = new THREE.Group();
-  barrelGroup.position.set(-1.02, 0.02, cabinD / 2 + 0.24);
+  barrelGroup.position.set(barrelLX, barrelGY - 0.025, barrelLZ);
   barrelGroup.rotation.y = 0.55;
 
   // Lathe curved bulging oak barrel silhouette!
@@ -884,13 +909,12 @@ export function createCabin(textures) {
     new THREE.Vector2(0.128, 0.25),
     new THREE.Vector2(0.112, 0.32),
     new THREE.Vector2(0.104, 0.32),
-    new THREE.Vector2(0.104, 0.295), // Recessed barrel top lip!
+    new THREE.Vector2(0.104, 0.295),
     new THREE.Vector2(0.001, 0.295),
   ];
   const barrelBody = new THREE.Mesh(new THREE.LatheGeometry(barrelProfile, 24), barrelWoodMat);
   barrelGroup.add(barrelBody);
 
-  // 3 Riveted Wrought-Iron Barrel Hoops hugging the curved bulge!
   const hoopSpecs = [
     { y: 0.055, r: 0.126 },
     { y: 0.16, r: 0.140 },
@@ -902,7 +926,6 @@ export function createCabin(textures) {
     barrelGroup.add(hoop);
   }
 
-  // Miniature brass tap spigot projecting from front of oak barrel!
   const spigotTube = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.06, 8), brassMat);
   spigotTube.rotation.x = Math.PI / 2;
   spigotTube.position.set(0, 0.11, 0.155);
@@ -913,38 +936,44 @@ export function createCabin(textures) {
   barrelGroup.add(spigotTube, spigotNozzle, spigotKey);
   group.add(barrelGroup);
 
-  // Tiny slate-blue enamel bucket
+  // Tiny slate-blue enamel bucket planted solidly onto actual terrain height!
+  const bucketLX = -0.62;
+  const bucketLZ = cabinD / 2 + 0.56;
+  const bucketGY = localGroundY(bucketLX, bucketLZ);
   const bucketMat = new THREE.MeshStandardMaterial({ color: '#456a7c', roughness: 0.42, metalness: 0.42 });
   const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.058, 0.145, 14), bucketMat);
-  bucket.position.set(-0.62, 0.09, cabinD / 2 + 0.56);
+  bucket.position.set(bucketLX, bucketGY + 0.06, bucketLZ);
   group.add(bucket);
 
   // =========================================================================
-  // REALISTIC SPLIT FIREWOOD STACK IN MINIATURE WOODSHED RACK (帶樹皮＋劈面木紋＋年輪!)
+  // REALISTIC SPLIT FIREWOOD STACK IN MINIATURE WOODSHED RACK (Planted deep into hillside!)
   // =========================================================================
+  const rackLX = cabinW / 2 + 0.22;
+  const rackLZ = -0.36;
+  const rackGY = Math.min(localGroundY(rackLX, rackLZ - 0.25), localGroundY(rackLX, rackLZ + 0.25));
   const woodRackGroup = new THREE.Group();
-  woodRackGroup.position.set(cabinW / 2 + 0.22, 0.02, -0.36);
+  woodRackGroup.position.set(rackLX, rackGY, rackLZ);
   group.add(woodRackGroup);
 
-  // Timber frame posts & sloped mini roof protecting firewood
+  // Timber frame posts extending -0.18 deep below rack base into hillside + solid base deck
   for (const rz of [-0.28, 0.28]) {
-    const rpF = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.38, 0.035), timberMat);
-    rpF.position.set(0.16, 0.19, rz);
-    const rpB = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.46, 0.035), timberMat);
-    rpB.position.set(-0.14, 0.23, rz);
+    const rpF = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.56, 0.035), timberMat);
+    rpF.position.set(0.16, 0.10, rz);
+    const rpB = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.64, 0.035), timberMat);
+    rpB.position.set(-0.14, 0.14, rz);
     woodRackGroup.add(rpF, rpB);
   }
+  const rackFloor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.60), timberMat);
+  rackFloor.position.set(0.01, 0.015, 0);
   const rackRoof = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.64), roofMat);
   rackRoof.position.set(0.01, 0.43, 0);
   rackRoof.rotation.z = -0.22;
-  woodRackGroup.add(rackRoof);
+  woodRackGroup.add(rackFloor, rackRoof);
 
-  // Mix of whole bark logs & half-split firewood wedges showing pale fibrous inner wood grain + tree rings!
   const wholeLogGeo = new THREE.CylinderGeometry(0.044, 0.044, 0.34, 9);
   wholeLogGeo.rotateZ(Math.PI / 2);
   const wholeLogMats = [firewoodBarkMat, logEndMat, logEndMat];
 
-  // Half-split log wedge (bark curved side + flat pale split face!)
   const splitLogGeo = new THREE.CylinderGeometry(0.046, 0.046, 0.34, 8, 1, false, 0, Math.PI);
   splitLogGeo.rotateZ(Math.PI / 2);
 
@@ -957,27 +986,35 @@ export function createCabin(textures) {
         isSplit ? [splitWoodMat, logEndMat, logEndMat] : wholeLogMats
       );
       log.position.set(
-        (Math.sin(row * 5 + col) * 0.015),
-        0.048 + row * 0.072,
+        Math.sin(row * 5 + col) * 0.015,
+        0.058 + row * 0.072,
         -0.2 + col * 0.096 + (row % 2) * 0.035
       );
-      log.rotation.x = isSplit ? (col * 1.1) : 0;
+      log.rotation.x = isSplit ? col * 1.1 : 0;
       woodRackGroup.add(log);
     }
   }
 
-  // Garden path post-lantern near stepping stones
+  // Garden path post-lantern PLANTED FIRMLY into exact terrain height + embedded stone base collar!
+  const lanternLX = 0.88;
+  const lanternLZ = cabinD / 2 + 0.82;
+  const lanternGY = localGroundY(lanternLX, lanternLZ);
   const pathLanternGroup = new THREE.Group();
-  pathLanternGroup.position.set(0.95, -0.04, cabinD / 2 + 0.86);
-  const postWood = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.56, 7), timberMat);
-  postWood.position.y = 0.28;
+  pathLanternGroup.position.set(lanternLX, lanternGY, lanternLZ);
+
+  // Embedded stone plinth collar grounding the lantern post naturally into the soil!
+  const lanternBaseStone = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.14, 10), stoneMat);
+  lanternBaseStone.position.y = -0.01;
+  // Wooden post penetrates -0.15 deep into earth & rises 0.56 cleanly above ground!
+  const postWood = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.72, 8), timberMat);
+  postWood.position.y = 0.21;
   const armWood = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.024, 0.024), timberMat);
-  armWood.position.set(-0.06, 0.52, 0);
+  armWood.position.set(-0.06, 0.53, 0);
   const pLanternGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.085, 6), lanternGlowMat);
-  pLanternGlass.position.set(-0.12, 0.45, 0);
+  pLanternGlass.position.set(-0.12, 0.46, 0);
   const pLanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.04, 6), ironMat);
-  pLanternCap.position.set(-0.12, 0.505, 0);
-  pathLanternGroup.add(postWood, armWood, pLanternGlass, pLanternCap);
+  pLanternCap.position.set(-0.12, 0.515, 0);
+  pathLanternGroup.add(lanternBaseStone, postWood, armWood, pLanternGlass, pLanternCap);
   group.add(pathLanternGroup);
 
   markInteractive(group);
@@ -1019,7 +1056,7 @@ export function createCabin(textures) {
   group.add(sideLight);
 
   const pathLight = new THREE.PointLight('#ffa245', 1.25, 2.8, 1.9);
-  pathLight.position.set(0.84, 0.44, cabinD / 2 + 0.86);
+  pathLight.position.set(lanternLX - 0.12, lanternGY + 0.45, lanternLZ);
   group.add(pathLight);
 
   // --- Rising Chimney Smoke Puffs ---

@@ -372,7 +372,7 @@ export function createPlinthAndTerrain(textures) {
     return geo;
   }
 
-  // Place boulders DEEPLY EMBEDDED into the soil (y offset 0.12 instead of 0.32!)
+  // Place boulders DEEPLY EMBEDDED into the soil so even on steep slopes 100% of base perimeter sits underground!
   heroBoulders.forEach((b, idx) => {
     const geo = makeOrganicBoulder(b.r, b.sy, idx + 1.7);
     const mat = rockMat.clone();
@@ -380,18 +380,26 @@ export function createPlinthAndTerrain(textures) {
     mat.onBeforeCompile = rockMat.onBeforeCompile;
     const mesh = new THREE.Mesh(geo, mat);
     const y = getTerrainHeight(b.x, b.z);
-    mesh.position.set(b.x, y + b.r * b.sy * 0.14, b.z);
+    mesh.position.set(b.x, y + b.r * b.sy * 0.04, b.z);
     mesh.rotation.y = b.rot;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
   });
 
+  // Helper: keep cabin footprint & porch stairs 100% clear of scattered pebbles/clods!
+  const isNearCabinOrStairs = (px, pz) => {
+    if (getCabinPadWeight(px, pz) > 0.06) return true;
+    // Porch stairs world footprint sits around (-1.95..-1.40, 0.35..0.95)
+    if (Math.hypot(px - (-1.75), pz - 0.65) < 0.72) return true;
+    return false;
+  };
+
   // --- 5. Wedged Soil Clods, Small Gravel & River Pebbles (Grounds every boulder & underwater bed!) ---
-  const pebbleGeo = makeOrganicBoulder(0.11, 0.55, 9.2);
+  const pebbleGeo = makeOrganicBoulder(0.11, 0.58, 9.2);
   const pebbleEntries = [];
 
-  // (a) 68 shoreline pebbles ringing pond edge
+  // (a) 68 shoreline pebbles ringing pond edge (skipping cabin stairs!)
   for (let i = 0; i < 68; i++) {
     const angle = (i / 68) * Math.PI * 2 + Math.sin(i * 3.7) * 0.08;
     let rad = 1.15;
@@ -404,9 +412,10 @@ export function createPlinthAndTerrain(textures) {
     const jitter = (Math.sin(i * 17.3) * 0.5 + 0.5) * 0.42;
     const px = 0.55 + Math.cos(angle) * (rad + jitter - 0.18);
     const pz = 1.45 + Math.sin(angle) * (rad + jitter - 0.18);
+    if (isNearCabinOrStairs(px, pz)) continue;
     const py = getTerrainHeight(px, pz);
-    const sc = 0.52 + (Math.sin(i * 23.1) * 0.5 + 0.5) * 1.1;
-    pebbleEntries.push({ x: px, y: py - 0.015, z: pz, sc, shade: 0.48 + ((i * 37) % 100) / 220 });
+    const sc = 0.52 + (Math.sin(i * 23.1) * 0.5 + 0.5) * 1.05;
+    pebbleEntries.push({ x: px, y: py - 0.026, z: pz, sc, shade: 0.48 + ((i * 37) % 100) / 220 });
   }
 
   // (b) 42 submerged colorful wet river stones on the pond floor (visible under clear water!)
@@ -421,7 +430,7 @@ export function createPlinthAndTerrain(textures) {
     const px = 0.55 + Math.cos(a) * r * 1.8;
     const pz = 1.45 + Math.sin(a) * r * 1.1;
     const py = getTerrainHeight(px, pz);
-    pebbleEntries.push({ x: px, y: py + 0.01, z: pz, sc: 0.45 + sRand() * 0.95, shade: 0.42 + sRand() * 0.35 });
+    pebbleEntries.push({ x: px, y: py - 0.015, z: pz, sc: 0.45 + sRand() * 0.9, shade: 0.42 + sRand() * 0.35 });
   }
 
   // (c) ~96 small embedded dirt clods & gravel wedged right around every hero boulder & stepping stone!
@@ -431,18 +440,20 @@ export function createPlinthAndTerrain(textures) {
       const dist = b.r * (0.86 + sRand() * 0.32);
       const px = b.x + Math.cos(a) * dist;
       const pz = b.z + Math.sin(a) * dist;
+      if (isNearCabinOrStairs(px, pz)) continue;
       const py = getTerrainHeight(px, pz);
-      pebbleEntries.push({ x: px, y: py - 0.01, z: pz, sc: 0.32 + sRand() * 0.55, shade: 0.36 + sRand() * 0.35 });
+      pebbleEntries.push({ x: px, y: py - 0.025, z: pz, sc: 0.32 + sRand() * 0.5, shade: 0.36 + sRand() * 0.35 });
     }
   }
   for (const s of STEPPING_STONES) {
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * Math.PI * 2 + sRand() * 0.5;
-      const dist = s.r * (0.98 + sRand() * 0.35);
+      const dist = s.r * (0.98 + sRand() * 0.32);
       const px = s.x + Math.cos(a) * dist;
       const pz = s.z + Math.sin(a) * dist;
+      if (isNearCabinOrStairs(px, pz)) continue;
       const py = getTerrainHeight(px, pz);
-      pebbleEntries.push({ x: px, y: py - 0.01, z: pz, sc: 0.24 + sRand() * 0.36, shade: 0.38 + sRand() * 0.3 });
+      pebbleEntries.push({ x: px, y: py - 0.024, z: pz, sc: 0.22 + sRand() * 0.32, shade: 0.38 + sRand() * 0.3 });
     }
   }
 
@@ -465,20 +476,22 @@ export function createPlinthAndTerrain(textures) {
   if (pebbles.instanceColor) pebbles.instanceColor.needsUpdate = true;
   group.add(pebbles);
 
-  // Embedded flat stepping stones cleanly starting AFTER the cabin steps (zero overlap!)
+  // Level, deep-rooted natural garden flagstones (flat horizontal top to walk on, deep 0.34 stone sides buried into slope!)
   STEPPING_STONES.forEach((s, idx) => {
-    const geo = new THREE.CylinderGeometry(s.r * 0.94, s.r * 1.1, 0.10, 14);
+    const stoneH = 0.34;
+    const geo = new THREE.CylinderGeometry(s.r * 0.96, s.r * 1.12, stoneH, 14);
     const mesh = new THREE.Mesh(geo, rockMat);
-    const y = getTerrainHeight(s.x, s.z);
-    mesh.position.set(s.x, y - 0.012, s.z); // Sunk naturally into the damp earth!
-    mesh.rotation.set((idx - 1) * 0.03, idx * 0.9, (idx % 2 - 0.5) * 0.04);
+    const yC = getTerrainHeight(s.x, s.z);
+    // Keep stepping stone level & horizontal like real terraced garden steps, buried -0.32 deep so NO gap ever shows!
+    mesh.position.set(s.x, yC - stoneH / 2 + 0.025, s.z);
+    mesh.rotation.set(0, idx * 0.9, 0);
     mesh.scale.set(1.14, 1, 0.88);
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     group.add(mesh);
   });
 
-  // --- 6. Miniature Weathered Wooden Pond Jetty ---
+  // --- 6. Miniature Weathered Wooden Pond Jetty (deep pilings anchored into the pond bed!) ---
   const jettyGroup = new THREE.Group();
   jettyGroup.position.set(-0.78, WATER_LEVEL + 0.06, 1.58);
   jettyGroup.rotation.y = 0.28;
@@ -492,13 +505,13 @@ export function createPlinthAndTerrain(textures) {
   });
 
   const pilingPositions = [
-    [-0.24, -0.18, -0.22],
-    [0.24, -0.18, -0.22],
-    [-0.24, -0.18, 0.22],
-    [0.24, -0.18, 0.22],
+    [-0.24, -0.34, -0.22],
+    [0.24, -0.34, -0.22],
+    [-0.24, -0.34, 0.22],
+    [0.24, -0.34, 0.22],
   ];
   for (const [px, py, pz] of pilingPositions) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.42, 8), jettyWoodMat);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.76, 8), jettyWoodMat);
     post.position.set(px, py, pz);
     post.castShadow = true;
     post.receiveShadow = true;

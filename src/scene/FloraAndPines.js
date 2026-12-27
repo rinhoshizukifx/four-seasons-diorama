@@ -57,11 +57,12 @@ export function createFloraAndPines(textures) {
   pinePlacements.forEach((p, treeIdx) => {
     const baseY = getTerrainHeight(p.x, p.z) - 0.05;
     const h = 3.15 * p.s;
+    // Trunk rooted -0.25 deeper into hillside so it never hovers on steep terrain!
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.028 * p.s, 0.11 * p.s, h, 8),
+      new THREE.CylinderGeometry(0.028 * p.s, 0.12 * p.s, h + 0.28, 8),
       trunkMat
     );
-    trunk.position.set(p.x, baseY + h * 0.47, p.z);
+    trunk.position.set(p.x, baseY + h * 0.47 - 0.14, p.z);
     trunk.castShadow = true;
     trunk.receiveShadow = true;
     group.add(trunk);
@@ -455,7 +456,8 @@ export function createFloraAndPines(textures) {
     const x = (gRand() * 2 - 1) * (BASE_HALF_X - 0.16);
     const z = (gRand() * 2 - 1) * (BASE_HALF_Z - 0.16);
     if (isInsidePond(x, z, 0.02)) continue;
-    if (getCabinPadWeight(x, z) > 0.35) continue;
+    if (getCabinPadWeight(x, z) > 0.22) continue;
+    if (Math.hypot(x - (-1.75), z - 0.65) < 0.72) continue;
     if (isNearPath(x, z)) continue;
 
     const y = getTerrainHeight(x, z);
@@ -464,7 +466,7 @@ export function createFloraAndPines(textures) {
     const scY = (0.56 + gRand() * 0.92) * nearShore;
     const scW = 0.78 + gRand() * 0.58;
 
-    dummy.position.set(x, y - 0.02, z);
+    dummy.position.set(x, y - 0.035, z);
     dummy.rotation.set(0, gRand() * Math.PI * 2, 0);
     dummy.scale.set(scW, scY, scW);
     dummy.updateMatrix();
