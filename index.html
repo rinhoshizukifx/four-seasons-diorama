@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090706" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="一年四季 3D 微觀互動世界：櫻花、夏螢、楓紅、初雪，觸碰木屋、大樹、雪人、知更鳥與錦鯉池塘。" />
+  <meta property="og:title" content="四季微觀 · Four Seasons Diorama" />
+  <meta property="og:description" content="點開探索會呼吸的一年間：木屋壁爐、四季主樹、活水錦鯉與飄雪雲光。" />
+  <title>四季微觀 · Four Seasons Diorama</title>
+  <script type="module" crossorigin src="./assets/index-DpEztFed.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BHu83kYa.css">
+</head>
+<body>
+  <div id="canvas-container" aria-label="四季微觀 3D 互動場景"></div>
+
+  <!-- Top Header -->
+  <header class="hud-top">
+    <div class="brand-badge">
+      <div class="brand-title">
+        <span class="season-dot" id="season-dot"></span>
+        <h1 id="brand-title-text">四季微觀</h1>
+      </div>
+      <p class="brand-subtitle" id="season-poem">秋分 · 楓落暖舍，斜光穿雲</p>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn lang-btn" id="btn-lang" title="切換繁體／簡體中文" aria-label="切換繁體或簡體中文">
+        <span id="lang-label">繁</span>
+      </button>
+
+      <button class="icon-btn" id="btn-audio" title="環境音效" aria-label="切換環境音效" aria-pressed="false">
+        <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="btn-auto" title="四季自動流轉" aria-label="四季自動流轉" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="btn-daynight" title="日夜光影" aria-label="切換日夜光影" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="btn-reset" title="重設視角" aria-label="重設視角">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="btn-help" title="互動說明" aria-label="互動說明" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Toast / Hint -->
+  <div class="interaction-toast" id="interaction-toast" role="status" aria-live="polite">
+    輕觸小屋點燈 · 輕點大樹落葉 · 點擊池塘起漣漪 · 輕點知更鳥拍翅
+  </div>
+
+  <!-- Help Popover -->
+  <aside class="help-modal" id="help-modal" aria-hidden="true">
+    <div class="help-card">
+      <div class="help-header">
+        <h2 id="help-title">微觀世界互動指南</h2>
+        <button class="close-btn" id="btn-close-help" aria-label="關閉">&times;</button>
+      </div>
+      <ul class="help-list" id="help-list"></ul>
+      <div class="quality-row">
+        <span id="quality-label">畫質模式（手機省電可切換流暢）</span>
+        <button class="pill-mini" id="btn-quality">高畫質</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Control Dock -->
+  <footer class="hud-bottom" id="hud-bottom">
+    <button class="drawer-handle" id="btn-drawer" aria-label="展開或收合細節滑桿" aria-expanded="false">
+      <span class="handle-bar"></span>
+      <span class="handle-label" id="drawer-label">細調光影與節氣</span>
+    </button>
+
+    <div class="advanced-sliders" id="advanced-sliders">
+      <div class="slider-group">
+        <div class="slider-head">
+          <label for="slider-season" id="label-season">四季流轉</label>
+          <span class="slider-val" id="val-season">秋分 · 10月</span>
+        </div>
+        <input type="range" id="slider-season" min="0" max="4" step="0.005" value="2" />
+      </div>
+      <div class="slider-group">
+        <div class="slider-head">
+          <label for="slider-time" id="label-time">日夜光影</label>
+          <span class="slider-val" id="val-time">暮光金時刻</span>
+        </div>
+        <input type="range" id="slider-time" min="0" max="1" step="0.005" value="0.28" />
+      </div>
+    </div>
+
+    <nav class="season-dock" aria-label="選擇季節">
+      <button class="season-btn" data-season="0">
+        <span class="s-icon">🌸</span>
+        <span class="s-name">春 · 櫻落</span>
+      </button>
+      <button class="season-btn" data-season="1">
+        <span class="s-icon">🌿</span>
+        <span class="s-name">夏 · 螢光</span>
+      </button>
+      <button class="season-btn active" data-season="2">
+        <span class="s-icon">🍁</span>
+        <span class="s-name">秋 · 楓紅</span>
+      </button>
+      <button class="season-btn" data-season="3">
+        <span class="s-icon">❄️</span>
+        <span class="s-name">冬 · 初雪</span>
+      </button>
+    </nav>
+  </footer>
+
+  <!-- Subtle Loading Veil -->
+  <div class="loading-veil" id="loading-veil">
+    <div class="loader-ring"></div>
+    <p id="loading-text">正在編織四季微觀世界…</p>
+  </div>
+
+</body>
+</html>
