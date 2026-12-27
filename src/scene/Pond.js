@@ -117,6 +117,12 @@ export function createPond(textures) {
 
         if (field > 1.12) discard;
 
+        // Water displacement cutout inside the moored wooden rowboat hull (-0.28, 1.88, rotY=0.52) so the boat NEVER floods!
+        vec2 bRel = vWorldPos.xz - vec2(-0.28, 1.88);
+        float bAng = 0.52;
+        vec2 bLoc = vec2(bRel.x * cos(bAng) - bRel.y * sin(bAng), bRel.x * sin(bAng) + bRel.y * cos(bAng));
+        if (length(vec2(bLoc.x / 0.40, bLoc.y / 0.165)) < 1.0) discard;
+
         float edgeFade = smoothstep(1.12, 0.88, field);
         float shoreBlend = smoothstep(0.32, 0.98, field);
         float liquid = 1.0 - uIce;

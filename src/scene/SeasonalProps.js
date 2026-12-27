@@ -229,18 +229,24 @@ export function createSeasonalProps(textures) {
     roughness: 0.8,
   });
 
-  // Sculpted curved wooden rowboat hull (open top hollow shell!)
+  // Sculpted curved wooden rowboat hull (open top hollow shell!) + dry wooden floorboards inside
   const hullGeo = new THREE.SphereGeometry(0.36, 20, 12, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52);
   hullGeo.scale(1.25, 0.44, 0.54);
   const hullMesh = new THREE.Mesh(hullGeo, boatHullMat);
-  hullMesh.position.y = 0.09;
+  hullMesh.position.y = 0.11;
   boatPivot.add(hullMesh);
+
+  // Dry slatted wooden floorboards inside the hull bottom
+  const floorBoard = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.014, 16), woodMat);
+  floorBoard.scale.set(2.1, 1, 0.85);
+  floorBoard.position.y = 0.035;
+  boatPivot.add(floorBoard);
 
   // Gunwale rim ring
   const rimCurvePts = [];
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
-    rimCurvePts.push(new THREE.Vector3(Math.cos(a) * 0.45, 0.11, Math.sin(a) * 0.195));
+    rimCurvePts.push(new THREE.Vector3(Math.cos(a) * 0.45, 0.13, Math.sin(a) * 0.195));
   }
   const rimCurve = new THREE.CatmullRomCurve3(rimCurvePts, true);
   const gunwale = new THREE.Mesh(new THREE.TubeGeometry(rimCurve, 32, 0.014, 6, true), boatTrimMat);
@@ -248,9 +254,9 @@ export function createSeasonalProps(textures) {
 
   // Two wooden seats & tiny crossed oars resting inside
   const seat1 = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.015, 0.34), woodMat);
-  seat1.position.set(0.06, 0.085, 0);
+  seat1.position.set(0.06, 0.105, 0);
   const seat2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.015, 0.28), woodMat);
-  seat2.position.set(-0.18, 0.085, 0);
+  seat2.position.set(-0.18, 0.105, 0);
   boatPivot.add(seat1, seat2);
 
   function makeOar() {
@@ -263,10 +269,10 @@ export function createSeasonalProps(textures) {
     return og;
   }
   const oar1 = makeOar();
-  oar1.position.set(-0.02, 0.105, 0.06);
+  oar1.position.set(-0.02, 0.125, 0.06);
   oar1.rotation.y = 0.22;
   const oar2 = makeOar();
-  oar2.position.set(-0.02, 0.115, -0.05);
+  oar2.position.set(-0.02, 0.135, -0.05);
   oar2.rotation.y = -0.18;
   boatPivot.add(oar1, oar2);
 
@@ -739,11 +745,11 @@ export function createSeasonalProps(textures) {
       scarfTailPivot.rotation.z = Math.sin(time * 2.1) * (0.06 + externalWind * 0.18);
     }
 
-    // --- 2. Rowboat gentle bobbing on liquid pond, frozen still in Winter ---
+    // --- 2. Rowboat buoyant floating on liquid pond (dry interior!), frozen still in Winter ---
     const liquid = 1 - ice;
-    boatPivot.position.y = WATER_LEVEL + 0.015 + Math.sin(time * 1.65) * 0.014 * liquid;
-    boatPivot.rotation.z = Math.sin(time * 1.35 + 0.8) * 0.05 * liquid;
-    boatPivot.rotation.x = Math.cos(time * 1.1) * 0.032 * liquid;
+    boatPivot.position.y = WATER_LEVEL + 0.032 + Math.sin(time * 1.65) * 0.012 * liquid;
+    boatPivot.rotation.z = Math.sin(time * 1.35 + 0.8) * 0.042 * liquid;
+    boatPivot.rotation.x = Math.cos(time * 1.1) * 0.028 * liquid;
 
     // --- 3. Living S-Curve Koi Fish with Burst-Glide Rhythm, Fin Flutter & Surface Kiss Ripples! ---
     koiGroup.visible = ice < 0.72;
